@@ -1,0 +1,28 @@
+name: Keep Supabase alive
+
+# Le cron intégré de Vercel n'est pas garanti sur le plan Hobby (voir
+# https://vercel.com/docs/cron-jobs) — constaté en pratique : la tâche
+# /api/cron/keep-supabase-alive ne s'est jamais déclenchée en plusieurs
+# semaines. GitHub Actions sert de déclencheur fiable à la place.
+#
+# Secret requis : CRON_SECRET (même valeur que la variable d'environnement
+# Vercel du même nom) — Settings → Secrets and variables → Actions.
+on:
+  schedule:
+    - cron: "0 3 * * 1,4" # lundi et jeudi, 3h UTC
+  workflow_dispatch: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Appelle la route anti-pause Supabase
+        run: |
+          status=$(curl -s -o /dev/null -w "%{http_code}" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            https://jeunechretien.org/api/cron/keep-supabase-alive)
+          echo "Statut HTTP : $status"
+          if [ "$status" != "200" ]; then
+            echo "::error::La route a répondu $status au lieu de 200"
+            exit 1
+          fi
