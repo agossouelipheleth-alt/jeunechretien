@@ -102,7 +102,11 @@ export const POST: APIRoute = async (context) => {
   } catch {
     rateLimitKey = "rejoignez-nous:unknown";
   }
-  if (isRateLimited(rateLimitKey)) {
+  // Seuil plus généreux que les autres formulaires (voir rate-limit.ts) :
+  // une candidature est un acte réfléchi, rarement spammé, et une IP
+  // mobile partagée (CGNAT) ne doit pas pénaliser un candidat sincère pour
+  // l'activité d'autres visiteurs du même réseau.
+  if (isRateLimited(rateLimitKey, { maxRequests: 15 })) {
     return json(
       {
         ok: false,
