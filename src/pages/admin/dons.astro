@@ -148,6 +148,7 @@ const dateFormatter = new Intl.DateTimeFormat("fr-FR", {
 
                   <p class="don-amount">
                     {don.montant.toLocaleString("fr-FR")} {CURRENCY}
+                    {don.reference.startsWith("JC-ADH-") && <span class="don-type"> · Droit d'adhésion</span>}
                   </p>
 
                   <dl class="don-details">

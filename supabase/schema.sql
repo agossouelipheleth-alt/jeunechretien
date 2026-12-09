@@ -204,3 +204,14 @@ alter table public.dons add column if not exists nyole_session_id text;
 
 alter type don_statut add value if not exists 'annule';
 alter type don_statut add value if not exists 'rembourse';
+
+-- Migration additive — engagements financiers dans le formulaire
+-- "Rejoignez-nous" (statuts art. 9, règl. art. 8 : droit d'adhésion et
+-- cotisation mensuelle). Deux nouvelles cases obligatoires en partie E,
+-- conservées comme preuve, et la référence (JC-ADH-...) du paiement en
+-- ligne facultatif du droit d'adhésion fait avant l'envoi — ce paiement
+-- est suivi dans la table "dons" (voir /api/adhesion). Colonnes nullables
+-- pour les candidatures reçues avant cette migration.
+alter table public.candidatures add column if not exists a_accepte_droit_adhesion boolean;
+alter table public.candidatures add column if not exists a_accepte_cotisation boolean;
+alter table public.candidatures add column if not exists paiement_adhesion_reference text;
