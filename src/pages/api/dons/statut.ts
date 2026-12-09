@@ -20,9 +20,10 @@ function json(data: unknown, status = 200) {
 export const GET: APIRoute = async (context) => {
   const reference = context.url.searchParams.get("ref")?.trim() ?? "";
 
-  // Format attendu : JC-DON-XXXX-XXXX — rejette d'emblée tout ce qui n'y
+  // Format attendu : JC-DON-XXXX-XXXX (don) ou JC-ADH-XXXX-XXXX (droit
+  // d'adhésion, voir /api/adhesion) — rejette d'emblée tout ce qui n'y
   // ressemble pas, avant même d'interroger la base.
-  if (!/^JC-DON-[A-Z0-9]+-[A-Z0-9]+$/.test(reference)) {
+  if (!/^JC-(DON|ADH)-[A-Z0-9]+-[A-Z0-9]+$/.test(reference)) {
     return json({ ok: false, error: "invalid_reference" }, 400);
   }
 

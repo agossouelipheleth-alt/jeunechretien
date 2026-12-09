@@ -57,6 +57,9 @@ export interface Candidature {
   a_accepte_reglement: boolean;
   certifie_exactitude: boolean;
   a_accepte_confidentialite: boolean;
+  a_accepte_droit_adhesion: boolean | null;
+  a_accepte_cotisation: boolean | null;
+  paiement_adhesion_reference: string | null;
   statut: CandidatureStatut;
   notes_internes: string | null;
   created_at: string;
@@ -131,6 +134,9 @@ interface Database {
           a_accepte_reglement: boolean;
           certifie_exactitude: boolean;
           a_accepte_confidentialite: boolean;
+          a_accepte_droit_adhesion: boolean;
+          a_accepte_cotisation: boolean;
+          paiement_adhesion_reference?: string | null;
           statut?: CandidatureStatut;
           notes_internes?: string | null;
         };

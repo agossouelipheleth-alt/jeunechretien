@@ -187,6 +187,23 @@ const birthDateFormatter = new Intl.DateTimeFormat("fr-FR", {
                       <dt>Disponibilité</dt>
                       <dd>{disponibiliteLabels[c.disponibilite]}</dd>
                     </div>
+                    {c.a_accepte_droit_adhesion !== null && (
+                      <div>
+                        <dt>Engagements financiers</dt>
+                        <dd>
+                          Droit d'adhésion : {c.a_accepte_droit_adhesion ? "accepté" : "non"} · Cotisation
+                          mensuelle : {c.a_accepte_cotisation ? "acceptée" : "non"}
+                        </dd>
+                      </div>
+                    )}
+                    <div>
+                      <dt>Paiement du droit d'adhésion</dt>
+                      <dd>
+                        {c.paiement_adhesion_reference
+                          ? `Initié en ligne — référence ${c.paiement_adhesion_reference} (statut dans Dons)`
+                          : "Non payé en ligne avant l'envoi"}
+                      </dd>
+                    </div>
                     {c.portfolio_url && (
                       <div>
                         <dt>Portfolio</dt>

@@ -275,17 +275,32 @@ export const POST: APIRoute = async (context) => {
   const aAccepteReglement = data.aAccepteReglement === true;
   const certifieExactitude = data.certifieExactitude === true;
   const aAccepteConfidentialite = data.aAccepteConfidentialite === true;
+  const aAccepteDroitAdhesion = data.aAccepteDroitAdhesion === true;
+  const aAccepteCotisation = data.aAccepteCotisation === true;
 
-  if (!aAccepteStatuts || !aAccepteReglement || !certifieExactitude || !aAccepteConfidentialite) {
+  if (
+    !aAccepteStatuts ||
+    !aAccepteReglement ||
+    !certifieExactitude ||
+    !aAccepteConfidentialite ||
+    !aAccepteDroitAdhesion ||
+    !aAccepteCotisation
+  ) {
     return json(
       {
         ok: false,
         error: "consents_required",
-        message: "Merci de cocher les quatre cases de confirmation avant d'envoyer ta candidature.",
+        message: "Merci de cocher toutes les cases de confirmation avant d'envoyer ta candidature.",
       },
       400
     );
   }
+
+  // Référence du paiement en ligne facultatif du droit d'adhésion (voir
+  // /api/adhesion). Seul le format est contrôlé : le statut réel du
+  // paiement se lit dans la table "dons", alimentée par le webhook nyole.
+  const paiementRefRaw = str(data.paiementAdhesionReference);
+  const paiementAdhesionReference = /^JC-ADH-[A-Z0-9]+-[A-Z0-9]+$/.test(paiementRefRaw) ? paiementRefRaw : null;
 
   const supabase = getSupabaseClient();
   if (!supabase) {
@@ -324,6 +339,9 @@ export const POST: APIRoute = async (context) => {
     a_accepte_reglement: aAccepteReglement,
     certifie_exactitude: certifieExactitude,
     a_accepte_confidentialite: aAccepteConfidentialite,
+    a_accepte_droit_adhesion: aAccepteDroitAdhesion,
+    a_accepte_cotisation: aAccepteCotisation,
+    paiement_adhesion_reference: paiementAdhesionReference,
   };
 
   const { data: inserted, error } = await insertCandidature(supabase, payload);

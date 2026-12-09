@@ -4,6 +4,10 @@
 export const prerender = true;
 
 import Layout from "../layouts/Layout.astro";
+import { COTISATION_MENSUELLE, DROIT_ADHESION, formatFcfa } from "../lib/adhesion-config";
+
+const droitAdhesion = formatFcfa(DROIT_ADHESION);
+const cotisationMensuelle = formatFcfa(COTISATION_MENSUELLE);
 
 // Domaines de compétence — statuts art. 9 / règlement intérieur art. 6.
 // Réutilisés à la fois pour la grille d'affichage (section 3) et les cases
@@ -97,7 +101,7 @@ const conditions = [
   "Adhérer à l'objet, à la mission, aux valeurs et aux principes de Jeune Chrétien.",
   "Accepter les statuts et le règlement intérieur et s'engager à les respecter.",
   "Présenter une demande d'adhésion selon la procédure définie par l'association.",
-  "S'acquitter du droit d'adhésion et de la cotisation mensuelle fixés par l'Assemblée générale.",
+  `S'acquitter du droit d'adhésion (${droitAdhesion}, versé une seule fois) et de la cotisation mensuelle (${cotisationMensuelle}) fixés par l'Assemblée générale.`,
   "Disposer d'une compétence dans au moins un domaine pertinent mentionné dans les statuts.",
   "Adopter une conduite compatible avec les valeurs chrétiennes, l'éthique et l'image de l'association.",
 ] as const;
@@ -575,8 +579,37 @@ const disponibiliteOptions = [
                     de ma candidature.
                   </span>
                 </label>
+                <label class="checkbox-option">
+                  <input type="checkbox" id="aAccepteDroitAdhesion" name="aAccepteDroitAdhesion" required />
+                  <span>
+                    Je m'engage à m'acquitter du droit d'adhésion de {droitAdhesion}, versé une seule
+                    fois lors de mon admission (règlement intérieur, art. 8).
+                  </span>
+                </label>
+                <label class="checkbox-option">
+                  <input type="checkbox" id="aAccepteCotisation" name="aAccepteCotisation" required />
+                  <span>
+                    Je m'engage à verser la cotisation mensuelle de {cotisationMensuelle} une fois
+                    admis(e) comme membre actif (règlement intérieur, art. 8).
+                  </span>
+                </label>
               </div>
               <p class="field-error" id="error-consents" hidden></p>
+
+              <!-- Paiement en ligne facultatif du droit d'adhésion, avant
+                   l'envoi : la page nyole s'ouvre dans un nouvel onglet pour
+                   ne pas perdre les réponses du formulaire. -->
+              <div class="adhesion-payment" id="adhesion-payment">
+                <p class="adhesion-payment-title">Droit d'adhésion : {droitAdhesion}</p>
+                <p class="field-hint">
+                  Tu peux le régler dès maintenant par Mobile Money ou carte bancaire. C'est
+                  facultatif à ce stade : tu pourras aussi le régler après l'examen de ta candidature.
+                </p>
+                <button type="button" class="btn-secondary" id="adhesion-pay-button">
+                  Payer mon droit d'adhésion ({droitAdhesion})
+                </button>
+                <p class="adhesion-payment-status" id="adhesion-pay-status" role="status" hidden></p>
+              </div>
             </fieldset>
 
             <div id="submit-block">
@@ -994,6 +1027,39 @@ const disponibiliteOptions = [
     clip-path: inset(50%);
   }
 
+  /* --- Paiement du droit d'adhésion ----------------------------------- */
+  .adhesion-payment {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+    padding: 1.25rem;
+    border: 1px solid color-mix(in srgb, var(--color-accent) 30%, transparent);
+    border-radius: var(--radius-md);
+    background-color: color-mix(in srgb, var(--color-accent) 5%, transparent);
+  }
+  .adhesion-payment-title {
+    font-weight: 600;
+  }
+  .adhesion-payment .btn-secondary {
+    max-width: 100%;
+    text-align: center;
+  }
+  .adhesion-payment-status {
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+  /* Bandeau créé en JS au retour de la page de paiement (hors portée des
+     styles scopés d'Astro, d'où :global). */
+  :global(.adhesion-return-banner) {
+    padding: 1rem;
+    text-align: center;
+    font-weight: 500;
+    background-color: color-mix(in srgb, var(--color-accent) 10%, transparent);
+    border-bottom: 1px solid color-mix(in srgb, var(--color-accent) 30%, transparent);
+  }
+
   /* --- Confirmation (identique à /parle-nous) -------------------------- */
   .confirmation {
     padding-block: 2rem;
@@ -1028,6 +1094,107 @@ const disponibiliteOptions = [
   const websiteInput = document.getElementById("website") as HTMLInputElement | null;
 
   const dateNaissanceInput = document.getElementById("dateNaissance") as HTMLInputElement | null;
+
+  // --- Paiement facultatif du droit d'adhésion -------------------------
+  // La session nyole est créée côté serveur (/api/adhesion, montant fixé
+  // côté serveur) et ouverte dans un nouvel onglet pour que le formulaire
+  // en cours reste intact. La référence JC-ADH-... est jointe à la
+  // candidature ; le statut réel du paiement n'est connu que par le
+  // webhook nyole (visible dans /admin/dons).
+  const adhesionPayButton = document.getElementById("adhesion-pay-button") as HTMLButtonElement | null;
+  const adhesionPayStatus = document.getElementById("adhesion-pay-status");
+  let adhesionReference: string | null = null;
+
+  function setAdhesionStatus(message: string) {
+    if (!adhesionPayStatus) return;
+    adhesionPayStatus.textContent = message;
+    adhesionPayStatus.hidden = false;
+  }
+
+  adhesionPayButton?.addEventListener("click", async () => {
+    const email = (document.getElementById("email") as HTMLInputElement | null)?.value.trim() ?? "";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setAdhesionStatus("Renseigne d'abord une adresse e-mail valide dans la partie A.");
+      document.getElementById("email")?.focus();
+      return;
+    }
+    const nomComplet = [
+      (document.getElementById("prenoms") as HTMLInputElement | null)?.value.trim(),
+      (document.getElementById("nom") as HTMLInputElement | null)?.value.trim(),
+    ]
+      .filter(Boolean)
+      .join(" ");
+
+    // Onglet ouvert pendant le clic (sinon bloqué comme pop-up une fois la
+    // requête terminée), puis dirigé vers la page de paiement.
+    const paymentTab = window.open("", "_blank");
+    adhesionPayButton.disabled = true;
+    const label = adhesionPayButton.textContent;
+    adhesionPayButton.textContent = "Préparation du paiement...";
+
+    try {
+      const response = await fetch("/api/adhesion", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, nomComplet }),
+      });
+      const data = await response.json().catch(() => null);
+
+      if (response.ok && data?.ok && data.configured && data.redirectUrl) {
+        adhesionReference = data.reference ?? null;
+        if (paymentTab) {
+          paymentTab.location.href = data.redirectUrl;
+        } else {
+          window.open(data.redirectUrl, "_blank");
+        }
+        setAdhesionStatus(
+          `La page de paiement s'est ouverte dans un nouvel onglet. Une fois le paiement terminé, reviens ici pour envoyer ta candidature. Référence : ${adhesionReference}`
+        );
+      } else {
+        paymentTab?.close();
+        setAdhesionStatus(
+          data?.message ?? "Le paiement n'a pas pu être préparé. Réessaie dans un instant ou envoie ta candidature sans payer."
+        );
+      }
+    } catch {
+      paymentTab?.close();
+      setAdhesionStatus("Le paiement n'a pas pu être préparé. Réessaie dans un instant ou envoie ta candidature sans payer.");
+    } finally {
+      adhesionPayButton.disabled = false;
+      adhesionPayButton.textContent = label;
+    }
+  });
+
+  // Onglet de retour depuis nyole (?adhesion=succes|annule&ref=...) : on
+  // vérifie le statut réel auprès du serveur, jamais d'après l'URL seule,
+  // et on invite à revenir à l'onglet du formulaire.
+  const returnParams = new URLSearchParams(window.location.search);
+  const returnState = returnParams.get("adhesion");
+  const returnRef = returnParams.get("ref");
+  if ((returnState === "succes" || returnState === "annule") && returnRef) {
+    const banner = document.createElement("p");
+    banner.className = "adhesion-return-banner";
+    banner.setAttribute("role", "status");
+    banner.textContent =
+      returnState === "annule"
+        ? "Paiement du droit d'adhésion annulé. Tu peux fermer cet onglet et revenir à ton formulaire."
+        : "Vérification de ton paiement en cours...";
+    document.querySelector("main")?.prepend(banner);
+
+    if (returnState === "succes") {
+      fetch(`/api/dons/statut?ref=${encodeURIComponent(returnRef)}`)
+        .then((r) => r.json())
+        .then((data) => {
+          banner.textContent =
+            data?.ok && data.statut === "reussi"
+              ? `Paiement du droit d'adhésion confirmé (référence ${returnRef}). Tu peux fermer cet onglet et revenir à ton formulaire pour envoyer ta candidature.`
+              : `Ton paiement est en cours de confirmation (référence ${returnRef}). Tu peux fermer cet onglet et revenir à ton formulaire pour envoyer ta candidature.`;
+        })
+        .catch(() => {
+          banner.textContent = `Paiement en cours de confirmation (référence ${returnRef}). Tu peux fermer cet onglet et revenir à ton formulaire.`;
+        });
+    }
+  }
 
   function todayISO(): string {
     const d = new Date();
@@ -1228,7 +1395,14 @@ const disponibiliteOptions = [
     }
 
     // Partie E
-    const consentIds = ["aAccepteStatuts", "aAccepteReglement", "certifieExactitude", "aAccepteConfidentialite"];
+    const consentIds = [
+      "aAccepteStatuts",
+      "aAccepteReglement",
+      "certifieExactitude",
+      "aAccepteConfidentialite",
+      "aAccepteDroitAdhesion",
+      "aAccepteCotisation",
+    ];
     const allConsented = consentIds.every(
       (id) => (document.getElementById(id) as HTMLInputElement | null)?.checked
     );
@@ -1236,7 +1410,7 @@ const disponibiliteOptions = [
       fail(
         "aAccepteStatuts",
         "error-consents",
-        "Merci de cocher les quatre cases de confirmation avant d'envoyer ta candidature."
+        "Merci de cocher toutes les cases de confirmation avant d'envoyer ta candidature."
       );
     }
 
@@ -1272,6 +1446,11 @@ const disponibiliteOptions = [
               (document.getElementById("certifieExactitude") as HTMLInputElement | null)?.checked === true,
             aAccepteConfidentialite:
               (document.getElementById("aAccepteConfidentialite") as HTMLInputElement | null)?.checked === true,
+            aAccepteDroitAdhesion:
+              (document.getElementById("aAccepteDroitAdhesion") as HTMLInputElement | null)?.checked === true,
+            aAccepteCotisation:
+              (document.getElementById("aAccepteCotisation") as HTMLInputElement | null)?.checked === true,
+            paiementAdhesionReference: adhesionReference,
             website: websiteInput?.value ?? "",
           },
     };
