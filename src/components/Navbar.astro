@@ -4,10 +4,10 @@ import logo from "../assets/jeune-chretien-logo.png";
 
 const navLinks = [
   { href: "/", label: "Accueil" },
-  { href: "/qui-sommes-nous", label: "Qui sommes-nous ?" },
-  { href: "/ce-que-nous-faisons", label: "Ce que nous faisons" },
-  { href: "/blog", label: "Notre blog" },
-  { href: "/rejoignez-nous", label: "Rejoignez-nous" },
+  { href: "/qui-sommes-nous/", label: "Qui sommes-nous ?" },
+  { href: "/ce-que-nous-faisons/", label: "Ce que nous faisons" },
+  { href: "/blog/", label: "Notre blog" },
+  { href: "/rejoignez-nous/", label: "Rejoignez-nous" },
 ] as const;
 
 const currentPath = Astro.url.pathname;
@@ -52,7 +52,7 @@ const isActive = (href: string) =>
         ))
       }
     </nav>
-    <a href="/soutenez-nous" class="btn-support hidden lg:inline-flex">Soutenez-nous</a>
+    <a href="/soutenez-nous/" class="btn-support hidden lg:inline-flex">Soutenez-nous</a>
 
     <!-- Mobile/tablette : hamburger seul à droite -->
     <button
@@ -94,7 +94,7 @@ const isActive = (href: string) =>
       ))
     }
     <li class="mt-2 w-full text-center">
-      <a href="/soutenez-nous" class="btn-support mobile-nav-link inline-flex">
+      <a href="/soutenez-nous/" class="btn-support mobile-nav-link inline-flex">
         Soutenez-nous
       </a>
     </li>

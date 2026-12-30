@@ -5,11 +5,11 @@ import SuivreChaineWhatsApp from "./SuivreChaineWhatsApp.astro";
 
 const navLinks = [
   { href: "/", label: "Accueil" },
-  { href: "/qui-sommes-nous", label: "Qui sommes-nous ?" },
-  { href: "/ce-que-nous-faisons", label: "Ce que nous faisons" },
-  { href: "/blog", label: "Notre blog" },
-  { href: "/rejoignez-nous", label: "Rejoignez-nous" },
-  { href: "/soutenez-nous", label: "Soutenez-nous" },
+  { href: "/qui-sommes-nous/", label: "Qui sommes-nous ?" },
+  { href: "/ce-que-nous-faisons/", label: "Ce que nous faisons" },
+  { href: "/blog/", label: "Notre blog" },
+  { href: "/rejoignez-nous/", label: "Rejoignez-nous" },
+  { href: "/soutenez-nous/", label: "Soutenez-nous" },
 ] as const;
 
 const year = new Date().getFullYear();
@@ -126,12 +126,12 @@ const socials = [
   <div class="border-t border-ink/10 px-4 py-6 text-center sm:px-6">
     <p class="mb-2 flex flex-wrap items-center justify-center gap-2 text-xs text-ink/50">
       <span>Besoin de nous parler ?</span>
-      <a href="/parle-nous" class="footer-link">Parle-nous →</a>
+      <a href="/parle-nous/" class="footer-link">Parle-nous →</a>
     </p>
     <p class="mb-2 text-xs text-ink/40">
       © {year} Jeune Chrétien, designed by Eliphéleth Sergio Agossou
     </p>
-    <a href="/politique-confidentialite" class="footer-link text-xs text-ink/50">
+    <a href="/politique-confidentialite/" class="footer-link text-xs text-ink/50">
       Politique de confidentialité
     </a>
   </div>
